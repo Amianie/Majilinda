@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MajiLinda – Mombasa</title>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;
+--border:rgba(11,11,11,.10);--series:#2a78d6;--good:#0ca30c;--warn:#fab219;--serious:#ec835a;--crit:#d03b3b}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--grid:#2c2c2a;
+--axis:#383835;--border:rgba(255,255,255,.10);--series:#3987e5}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--plane);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+h1{font-size:20px;margin:0}h1 small{font-weight:400;color:var(--ink2);font-size:13px;margin-left:6px}
+h2{font-size:15px;margin:0 0 8px}main{max-width:1180px;margin:auto;padding:12px;display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px}
+.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.area{border:1px solid var(--border);border-radius:8px;padding:10px}.area b{font-size:15px}
+.st{display:inline-flex;gap:4px;align-items:center;font-weight:600;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.meta{color:var(--ink2);font-size:12px}.two{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.alert{border-left:4px solid var(--muted);padding:6px 10px;margin:6px 0;background:var(--plane);border-radius:4px}
+.alert.high{border-color:var(--crit)}.alert.medium{border-color:var(--serious)}.alert.info{border-color:var(--series)}
+button,select,input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:4px 10px;cursor:pointer}
+svg text{fill:var(--ink2);font-size:11px}.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--plane);padding:4px 8px;border-radius:4px;font-size:12px;display:none}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:3px 6px;border-bottom:1px solid var(--grid);text-align:right}td:first-child,th:first-child{text-align:left}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink2);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>MajiLinda <small data-sw="Ulinzi wa maji – Changamwe &amp; Jomvu" data-en="Water watch – Changamwe &amp; Jomvu"></small></h1>
+  <div>
+    <button id="lang">English</button>
+    <button id="analyze" data-sw="Chambua uvujaji" data-en="Run leak analysis"></button>
+  </div>
+</header>
+<main>
+  <section class="card"><h2 data-sw="Hali ya maji kwa kata" data-en="Water status by ward"></h2><div class="areas" id="areas"></div></section>
+  <div class="two">
+    <section class="card"><h2 data-sw="Mtandao wa mabomba na shinikizo" data-en="Pipe network &amp; pressure"></h2>
+      <svg id="net" viewBox="0 0 600 380" width="100%" role="img" aria-label="Pipe network map"></svg>
+      <div class="legend" id="netlegend"></div></section>
+    <section class="card"><h2 data-sw="Arifa zilizo wazi" data-en="Open alerts"></h2><div id="alerts"></div></section>
+  </div>
+  <section class="card"><h2 data-sw="Maji yanayopotea usiku (m³/siku)" data-en="Water lost at night (m³/day)"></h2>
+    <div class="meta" data-sw="Mtiririko wa saa 8–10 usiku ukiondoa matumizi halali – kipimo cha uvujaji wa DMA." data-en="Flow at 2–4 am minus legitimate night use – the DMA's leakage estimate."></div>
+    <svg id="nf" viewBox="0 0 600 180" width="100%" height="180" role="img" aria-label="Night leakage per night"></svg>
+    <details><summary data-sw="Jedwali" data-en="Table view"></summary><table id="nftable"></table></details></section>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+let L=localStorage.getItem('ml_lang')||'sw', S=null;
+const $=id=>document.getElementById(id), tip=$('tip');
+const T={safe:['Salama','Safe','var(--good)','✓'],caution:['Tahadhari','Caution','var(--warn)','!'],
+ unsafe:['Si salama','Unsafe','var(--crit)','✕'],unknown:['Hayajapimwa','Not tested','var(--muted)','?']};
+const tx=(sw,en)=>L==='en'?en:sw, esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago=ts=>{if(!ts)return'';const h=(Date.now()/1e3-ts)/3600;return h<1?tx('sasa hivi','just now'):h<48?Math.round(h)+tx(' saa zilizopita',' h ago'):Math.round(h/24)+tx(' siku zilizopita',' d ago')};
+function i18n(){document.documentElement.lang=L;document.querySelectorAll('[data-sw]').forEach(e=>e.innerHTML=e.dataset[L]);$('lang').textContent=L==='en'?'Kiswahili':'English'}
+function showTip(e,h){tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-220)+'px';tip.style.top=(e.clientY+12)+'px'}
+function hideTip(){tip.style.display='none'}
+const KIND={no_water:['kukosa maji','no water'],dirty:['maji machafu','dirty water'],leak:['uvujaji','leaks']};
+function renderAreas(){
+ $('areas').innerHTML=S.areas.map(a=>{const t=T[a.quality];const r=a.reports_24h||{};
+  const rep=Object.keys(KIND).filter(k=>r[k]).map(k=>r[k]+' '+tx(KIND[k][0],KIND[k][1])).join(', ');
+  return `<div class="area"><b>${esc(a.name)}</b><br><span class="st"><span class="dot" style="background:${t[2]}"></span>${t[3]} ${tx(t[0],t[1])}</span>
+  <span class="meta">${a.quality_ts?ago(a.quality_ts):''}</span>
+  ${a.supply_out?`<div class="st" style="margin-top:4px">⛔ ${tx('Maji yamekatika','Supply interrupted')}</div>`:''}
+  <div class="meta">${rep?tx('Ripoti 24h: ','Reports 24h: ')+rep:''}</div>
+  ${a.vendor_price_kes_20l?`<div class="meta">${tx('Bei ya mchuuzi','Vendor price')}: KES ${a.vendor_price_kes_20l}/20L</div>`:''}</div>`}).join('')}
+function renderAlerts(){
+ $('alerts').innerHTML=S.alerts.length?S.alerts.map(a=>`<div class="alert ${a.severity}"><div>${esc(tx(a.title_sw,a.title_en))}</div>
+  <div class="meta">${esc(a.kind)} · ${ago(a.ts)} <button data-id="${a.id}" class="res" style="padding:0 6px;font-size:12px">${tx('Tatuliwa','Resolve')}</button></div></div>`).join('')
+  :`<p class="meta">${tx('Hakuna arifa.','No open alerts.')}</p>`;
+ document.querySelectorAll('.res').forEach(b=>b.onclick=()=>op('/api/alerts/'+b.dataset.id+'/resolve'))}
+async function renderNet(){
+ const svg=$('net');const d=S.dmas[0];if(!d){svg.innerHTML='';return}
+ const net=await (await fetch('/api/network?dma='+encodeURIComponent(d.id))).json();
+ const leak=S.alerts.find(a=>a.kind==='leak'&&a.dma_id===d.id);const cand=leak?leak.detail.candidates||[]:[];
+ const ns=net.nodes,lat=ns.map(n=>n.lat),lon=ns.map(n=>n.lon),P=40;
+ const x0=Math.min(...lon),x1=Math.max(...lon),y0=Math.min(...lat),y1=Math.max(...lat);
+ const sc=Math.min((600-2*P)/(x1-x0||1),(380-2*P)/(y1-y0||1));
+ const X=v=>P+(v-x0)*sc,Y=v=>380-P-(v-y0)*sc,by=Object.fromEntries(ns.map(n=>[n.id,n]));
+ let h=net.pipes.map(p=>{const a=by[p.node_a],b=by[p.node_b];if(!a||!b)return'';
+  return `<line x1="${X(a.lon)}" y1="${Y(a.lat)}" x2="${X(b.lon)}" y2="${Y(b.lat)}" stroke="var(--axis)" stroke-width="3" stroke-linecap="round"
+   data-tip="${esc(p.id)} · ${p.length_m} m · ${esc(p.material)} ${p.diameter_mm}mm"/>`}).join('');
+ const lvl=n=>!n.pressure?null:n.pressure.drop>=0.4?'crit':n.pressure.drop>=0.2?'serious':'good';
+ h+=ns.map(n=>{const l=lvl(n),c=l?`var(--${l})`:'var(--surface)',pr=n.pressure;
+  const t=`${esc(n.name)}${pr?` · ${pr.current} bar (${tx('kawaida','normal')} ${pr.baseline}, ${tx('upungufu','drop')} ${pr.drop})`:' · '+tx('hakuna kipima','no sensor')}`;
+  return `<g data-tip="${t}"><circle cx="${X(n.lon)}" cy="${Y(n.lat)}" r="14" fill="transparent"/><circle cx="${X(n.lon)}" cy="${Y(n.lat)}" r="${l?7:5}" fill="${c}" stroke="${l?'var(--surface)':'var(--muted)'}" stroke-width="2"/>
+  <text x="${X(n.lon)+10}" y="${Y(n.lat)-8}">${esc(n.name)}</text></g>`}).join('');
+ cand.slice(0,1).forEach(c=>{const x=X(c.lon),y=Y(c.lat);
+  h+=`<g data-tip="${tx('Mahali panapokadiriwa','Estimated leak')}: ${esc(c.pipe_id)}, ${c.offset_m} m ${tx('kutoka','from')} ${esc(by[c.node_a]?.name)} (r²=${c.fit_r2})">
+  <circle cx="${x}" cy="${y}" r="16" fill="none" stroke="var(--crit)" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="${x}" y="${y+4}" text-anchor="middle" style="fill:var(--crit);font-size:14px;font-weight:700">✕</text>
+  <text x="${x-20}" y="${y-12}" text-anchor="end" style="fill:var(--ink);font-weight:600">${tx('Uvujaji?','Leak?')}</text></g>`});
+ svg.innerHTML=h;
+ svg.querySelectorAll('[data-tip]').forEach(e=>{e.onmousemove=ev=>showTip(ev,e.dataset.tip);e.onmouseleave=hideTip});
+ $('netlegend').innerHTML=[['good','✓',tx('Shinikizo la kawaida','Pressure normal')],['serious','!',tx('Upungufu 0.2–0.4 bar','Drop 0.2–0.4 bar')],
+  ['crit','✕',tx('Upungufu ≥0.4 bar','Drop ≥ 0.4 bar')]].map(([c,i,t])=>`<span><span class="dot" style="background:var(--${c})"></span> ${i} ${t}</span>`).join('')
+  +`<span>○ ${tx('Hakuna kipima','No sensor')}</span>`;
+ renderNF(d.id)}
+async function renderNF(dma){
+ const r=await (await fetch('/api/nightflow?dma='+encodeURIComponent(dma))).json();const n=r.nights||[],svg=$('nf');
+ if(!n.length){svg.innerHTML='';return}svg.setAttribute('viewBox',`0 0 ${Math.max(320,svg.clientWidth||600)} 180`);
+ const W=Math.max(320,svg.clientWidth||600),H=180,P={l:44,r:8,t:10,b:24},max=Math.max(...n.map(v=>v.leakage_m3_day))*1.1||1;
+ const bw=(W-P.l-P.r)/n.length,Y=v=>H-P.b-(v/max)*(H-P.t-P.b);let h='';
+ for(let i=0;i<=4;i++){const v=max*i/4;h+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${i?'var(--grid)':'var(--axis)'}"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+ n.forEach((v,i)=>{const x=P.l+i*bw+1,w=Math.max(2,bw-2),y=Y(v.leakage_m3_day),hgt=H-P.b-y,rr=Math.min(4,w/2,hgt);
+  h+=`<g data-tip="${v.date}: ${v.leakage_m3_day} m³/${tx('siku','day')} (MNF ${v.mnf_m3h} m³/h)"><rect x="${x}" y="${P.t}" width="${w}" height="${H-P.t-P.b}" fill="transparent"/>
+  <path d="M${x},${H-P.b}V${y+rr}q0,-${rr} ${rr},-${rr}h${w-2*rr}q${rr},0 ${rr},${rr}V${H-P.b}Z" fill="var(--series)"/>
+  ${i%Math.ceil(n.length/7)===0||i===n.length-1?`<text x="${x+w/2}" y="${H-8}" text-anchor="middle">${v.date.slice(5)}</text>`:''}</g>`});
+ const last=n[n.length-1];h+=`<text x="${W-P.r}" y="${Y(last.leakage_m3_day)-6}" text-anchor="end" style="fill:var(--ink);font-weight:600">${last.leakage_m3_day}</text>`;
+ svg.innerHTML=h;svg.querySelectorAll('[data-tip]').forEach(e=>{e.onmousemove=ev=>showTip(ev,e.dataset.tip);e.onmouseleave=hideTip});
+ $('nftable').innerHTML=`<tr><th>${tx('Tarehe','Date')}</th><th>MNF m³/h</th><th>${tx('Uvujaji','Leakage')} m³/h</th><th>m³/${tx('siku','day')}</th></tr>`+
+  n.map(v=>`<tr><td>${v.date}</td><td>${v.mnf_m3h}</td><td>${v.leakage_m3h}</td><td>${v.leakage_m3_day}</td></tr>`).join('')}
+async function op(path){let t=sessionStorage.getItem('ml_tok')||prompt(tx('Weka tokeni ya mhudumu','Operator token'));if(!t)return;
+ const r=await fetch(path,{method:'POST',headers:{'X-Admin-Token':t,'Content-Type':'application/json'},body:'{}'});
+ if(r.status===401){sessionStorage.removeItem('ml_tok');alert(tx('Tokeni si sahihi','Wrong token'));return}
+ sessionStorage.setItem('ml_tok',t);load()}
+async function load(){S=await (await fetch('/api/summary')).json();i18n();renderAreas();renderAlerts();renderNet()}
+$('lang').onclick=()=>{L=L==='en'?'sw':'en';localStorage.setItem('ml_lang',L);load()};
+$('analyze').onclick=()=>op('/api/analyze');
+load();setInterval(load,120000);
+</script>
+</body>
+</html>

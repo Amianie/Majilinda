@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MajiLinda · Africa's Talking simulator</title>
+<style>
+:root{--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;
+--border:rgba(11,11,11,.10);--accent:#2a78d6;--good:#0ca30c;--crit:#d03b3b;--warn:#fab219;--lcd:#dfe8d2;--lcdink:#1d2a14;--bezel:#26272b}
+@media (prefers-color-scheme:dark){:root{--plane:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--grid:#2c2c2a;--axis:#383835;
+--border:rgba(255,255,255,.10);--accent:#3987e5;--lcd:#c9d6b8;--bezel:#3a3b40}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--plane);color:var(--ink)}
+header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}
+h1{font-size:19px;margin:0}.meta{color:var(--ink2);font-size:12px}code{font-size:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;padding:14px;max-width:1500px;margin:auto}
+@media(max-width:1100px){main{grid-template-columns:1fr}}
+.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-content:start}
+.phone{background:var(--bezel);border-radius:26px;padding:12px 12px 16px;color:#eee;box-shadow:0 2px 0 rgba(0,0,0,.25);transition:box-shadow .3s}
+.phone.flash{box-shadow:0 0 0 3px var(--accent)}.phone.off .lcd{filter:brightness(.35)}
+.ph-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:0 4px 8px}
+.ph-head b{font-size:14px}.pw{background:none;border:1px solid #666;color:#eee;border-radius:12px;padding:1px 8px;cursor:pointer;font-size:12px}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:8px;height:340px;display:flex;flex-direction:column;overflow:hidden;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.tabs{display:flex;border-bottom:1px solid rgba(0,0,0,.2)}.tabs button{flex:1;background:none;border:0;padding:5px;font:inherit;color:inherit;cursor:pointer;opacity:.6}
+.tabs button.on{opacity:1;font-weight:700;border-bottom:2px solid var(--lcdink)}
+.thread{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:5px}
+.b{max-width:88%;padding:4px 7px;border-radius:6px;white-space:pre-wrap;word-wrap:break-word}
+.b.in{background:rgba(255,255,255,.55);align-self:flex-start}.b.out{background:rgba(29,42,20,.14);align-self:flex-end}
+.b small{display:block;opacity:.65;font-size:10.5px;margin-top:2px}
+.ussd{flex:1;padding:8px;white-space:pre-wrap;overflow-y:auto}.ussd .hint{opacity:.6}
+.keys{display:flex;gap:6px;margin-top:10px}.keys input{flex:1;min-width:0;border-radius:8px;border:0;padding:7px 8px;font:inherit;background:#f4f4f2;color:#111}
+.keys button,.chip{border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;background:#4b4d55;color:#fff}
+.keys button.call{background:#1d8a3a}.keys button.end{background:#b33}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chip{padding:2px 7px;font-size:11px;background:#3d3f46}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 8px}
+.ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ops select,.ops button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:4px 10px;cursor:pointer}
+.log{max-height:calc(100vh - 330px);min-height:300px;overflow-y:auto}
+.le{border-bottom:1px solid var(--grid);padding:5px 2px;cursor:pointer}
+.le .t{display:flex;gap:6px;align-items:baseline}.le .t span:last-child{margin-left:auto}
+.tag{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;color:#fff;white-space:nowrap}
+.k-sms_in{background:#2a78d6}.k-ussd{background:#7b52c7}.k-at_api{background:#0f8a6c}.k-dlr{background:#6b6b6b}.k-operator{background:#b2622a}
+.code{font-weight:700}.code.bad{color:var(--crit)}
+pre{background:var(--plane);border:1px solid var(--grid);border-radius:6px;padding:6px;font-size:11px;overflow-x:auto;white-space:pre-wrap;margin:4px 0;max-height:260px}
+.steps{margin:0;padding-left:18px;color:var(--ink2);font-size:13px}.steps li{margin:3px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>MajiLinda · Africa's Talking simulator</h1>
+  <span class="meta">Shortcode <code id="sc"></code> · USSD <code id="uc"></code> · MajiLinda <a id="ml" target="_blank"></a></span>
+</header>
+<main>
+  <div>
+    <div class="phones" id="phones"></div>
+    <div class="card" style="margin-top:14px">
+      <h2>Try this</h2>
+      <ol class="steps">
+        <li><b>Amina</b>: tap <i>JIUNGE Chaani</i> → she subscribes to Chaani alerts by SMS.</li>
+        <li><b>Juma</b>: open <i>USSD</i>, dial, then reply <i>2</i> (English) → <i>5</i> (Get SMS alerts) → <i>5</i> (Chaani). A confirmation SMS follows.</li>
+        <li>Operator panel (Chaani): <i>Water safe again</i>, then <i>Contamination</i> → both phones get the all-clear, then the boil-water alert, sent as one batched AT API call per language. (The demo data starts with Chaani already unsafe, and an alert that is already open is not re-sent.)</li>
+        <li>Switch Juma's phone off (⏻) and repeat → AT returns a <i>Failed / AbsentSubscriber</i> delivery report.</li>
+        <li>Mwanaisha: <i>HALI Jomvu</i>, or USSD <i>1 → 4 → 6</i> for the ward status.</li>
+      </ol>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Operator (MOWASCO) actions</h2>
+      <div class="ops">
+        <select id="area"></select>
+        <button data-s="contamination">Contamination</button>
+        <button data-s="saline">Salty borehole</button>
+        <button data-s="all_clear">Water safe again</button>
+        <button data-s="analyze">Run leak analysis</button>
+      </div>
+      <div class="meta" id="opsnote" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>Africa's Talking traffic <span class="meta" id="other"></span></h2>
+      <div class="meta" style="margin-bottom:6px">Every callback MajiLinda receives and every API call it makes. Click an entry for the raw payload.</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</main>
+<script>
+const AREAS=[['port_reitz','Port Reitz'],['kipevu','Kipevu'],['airport','Airport'],['changamwe','Changamwe'],['chaani','Chaani'],['jomvu_kuu','Jomvu Kuu'],['miritini','Miritini'],['mikindani','Mikindani']];
+const NET={'63902':'Safaricom','63903':'Airtel','63907':'Telkom'};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tm=ts=>new Date(ts*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+let S=null,ver=-1,built=false;const ui={},open=new Set(),seen={};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+
+function chipsFor(p){const a=AREAS.find(x=>x[0]===p.home)[1];
+ return [`JIUNGE ${a}`,`HAKUNA MAJI ${a}`,`MAJI MACHAFU ${a}`,`BOMBA LINAVUJA ${a}`,`HALI ${a}`,`BEI 50 ${a}`,`MAJI YAMERUDI ${a}`].concat(p.home==='chaani'?['PIMA Chaani CL 0.05 TURB 8']:[])}
+function build(){
+ $('sc').textContent=S.shortcode;$('uc').textContent=S.ussd_code;$('ml').href=S.majilinda_url;$('ml').textContent=S.majilinda_url;
+ $('area').innerHTML=AREAS.map(([v,n])=>`<option value="${v}"${v==='chaani'?' selected':''}>${n}</option>`).join('');
+ if(!S.operator)$('opsnote').textContent='Start the simulator with --admin-token to enable these.';
+ $('phones').innerHTML=S.phones.map((p,i)=>`<div class="phone" id="ph${i}">
+  <div class="ph-head"><span><b>${esc(p.name)}</b> ${esc(p.phone)}<br><span style="opacity:.7">${NET[p.network]||p.network}</span></span><button class="pw" data-i="${i}" title="Switch phone on/off">⏻</button></div>
+  <div class="lcd"><div class="tabs"><button class="on" data-tab="sms" data-i="${i}">SMS ${esc(S.shortcode)}</button><button data-tab="ussd" data-i="${i}">USSD</button></div>
+   <div class="thread" id="th${i}"></div><div class="ussd" id="us${i}" style="display:none"></div></div>
+  <div class="keys" id="k${i}"><input id="in${i}" placeholder="Type SMS…"><button id="go${i}">Send</button></div>
+  <div class="chips" id="ch${i}">${chipsFor(p).map(c=>`<button class="chip">${esc(c)}</button>`).join('')}</div></div>`).join('');
+ S.phones.forEach((p,i)=>{ui[i]={tab:'sms',sid:null,screen:null};
+  $('go'+i).onclick=()=>act(i);$('in'+i).onkeydown=e=>{if(e.key==='Enter')act(i)};
+  $('ch'+i).querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('in'+i).value=c.textContent;act(i)})});
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(+b.dataset.i,b.dataset.tab));
+ document.querySelectorAll('.pw').forEach(b=>b.onclick=()=>post('/sim/power',{phone:S.phones[+b.dataset.i].phone}).then(poll));
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{$('opsnote').textContent='Working…';
+  const r=await post('/sim/scenario',{name:b.dataset.s,area:$('area').value});$('opsnote').textContent=r.error||`Done (HTTP ${r.status}). Watch the phones and the traffic log.`;poll()});
+ built=true}
+function setTab(i,t){ui[i].tab=t;const ph=$('ph'+i);ph.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+ $('th'+i).style.display=t==='sms'?'':'none';$('us'+i).style.display=t==='ussd'?'':'none';$('ch'+i).style.display=t==='sms'?'':'none';renderUssd(i)}
+function renderUssd(i){const u=ui[i],k=$('k'+i);
+ if(u.tab!=='ussd'){k.innerHTML=`<input id="in${i}" placeholder="Type SMS…"><button id="go${i}">Send</button>`;}
+ else if(!u.sid){$('us'+i).innerHTML=u.screen?esc(u.screen)+'\n\n<span class="hint">— session ended —</span>':`<span class="hint">Dial ${esc(S.ussd_code)} to open the MajiLinda menu.</span>`;
+  k.innerHTML=`<input id="in${i}" value="${esc(S.ussd_code)}" readonly><button class="call" id="go${i}">Dial</button>`}
+ else{$('us'+i).textContent=u.screen;k.innerHTML=`<input id="in${i}" placeholder="Reply (0 = back)" inputmode="numeric"><button id="go${i}">Send</button><button class="end" id="end${i}">✕</button>`;
+  $('end'+i).onclick=()=>{u.sid=null;u.screen='Session cancelled.';renderUssd(i)}}
+ $('go'+i).onclick=()=>act(i);$('in'+i).onkeydown=e=>{if(e.key==='Enter')act(i)};if(u.tab==='ussd'&&u.sid)$('in'+i).focus()}
+async function act(i){const p=S.phones[i],u=ui[i],inp=$('in'+i);
+ if(S.offline.includes(p.phone)){alert(p.name+"'s phone is switched off.");return}
+ if(u.tab==='sms'){const t=inp.value.trim();if(!t)return;inp.value='';await post('/sim/sms',{phone:p.phone,text:t});return poll()}
+ const val=u.sid?inp.value.trim():'';if(u.sid&&val==='')return;
+ $('us'+i).innerHTML='<span class="hint">USSD code running…</span>';
+ const r=await post('/sim/ussd',{phone:p.phone,session_id:u.sid,input:val});
+ u.screen=r.screen;u.sid=r.kind==='CON'?r.session_id:null;renderUssd(i);poll()}
+function render(){
+ S.phones.forEach((p,i)=>{const th=S.threads[p.phone]||[],el=$('th'+i),ph=$('ph'+i);
+  ph.classList.toggle('off',S.offline.includes(p.phone));
+  const vis=th.filter(m=>!m.hidden);
+  el.innerHTML=vis.length?vis.map(m=>`<div class="b ${m.dir}">${esc(m.text)}<small>${m.dir==='in'?esc(m.sender||S.shortcode)+' · ':''}${tm(m.ts)} · ${esc(m.status)}</small></div>`).join('')
+   :'<div class="hint" style="opacity:.6;padding:6px">No messages yet.</div>';
+  el.scrollTop=el.scrollHeight;
+  const nIn=vis.filter(m=>m.dir==='in').length;if(seen[i]!==undefined&&nIn>seen[i]){ph.classList.add('flash');setTimeout(()=>ph.classList.remove('flash'),1200)}seen[i]=nIn});
+ const mine=new Set(S.phones.map(p=>p.phone)),others=Object.keys(S.threads).filter(k=>!mine.has(k));
+ $('other').textContent=others.length?`· also delivered to ${others.length} other subscriber number(s)`:'';
+ $('log').innerHTML=S.log.map(e=>{const bad=!(e.status>=200&&e.status<300);
+  return `<div class="le" data-n="${e.n}"><div class="t"><span class="tag k-${e.kind}">${{sms_in:'SMS IN',ussd:'USSD',at_api:'AT API',dlr:'DLR',operator:'OPERATOR'}[e.kind]||e.kind}</span>
+  <span>${esc(e.title)}</span><span class="meta"><span class="code ${bad?'bad':''}">${e.status||'ERR'}</span> ${tm(e.ts)}</span></div>
+  ${open.has(e.n)?`<pre>${esc(JSON.stringify(e.request,null,2))}</pre><pre>${esc(typeof e.response==='string'?e.response:JSON.stringify(e.response,null,2))}</pre>`:''}</div>`}).join('')||'<p class="meta">No traffic yet.</p>';
+ document.querySelectorAll('.le').forEach(d=>d.onclick=()=>{const n=+d.dataset.n;open.has(n)?open.delete(n):open.add(n);render()})}
+async function poll(){const s=await (await fetch('/sim/state')).json();if(s.version===ver&&built)return;S=s;ver=s.version;if(!built)build();render()}
+poll();setInterval(poll,1000);
+</script>
+</body>
+</html>

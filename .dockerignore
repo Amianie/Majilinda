@@ -1,0 +1,11 @@
+.venv/
+**/__pycache__/
+*.db
+*.db-wal
+*.db-shm
+tests/
+firmware/
+deploy/
+.firebase/
+firebase-debug.log
+firestore-debug.log

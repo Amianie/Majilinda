@@ -1,0 +1,51 @@
+{
+    "firestore":  {
+                      "rules":  "firestore.rules",
+                      "indexes":  "firestore.indexes.json"
+                  },
+    "hosting":  {
+                    "public":  "majilinda/static",
+                    "ignore":  [
+                                   "firebase.json",
+                                   "**/.*"
+                               ],
+                    "cleanUrls":  true,
+                    "rewrites":  [
+                                     {
+                                         "run":  {
+                                                     "region":  "europe-west1",
+                                                     "serviceId":  "majilinda-api"
+                                                 },
+                                         "source":  "/api/**"
+                                     },
+                                     {
+                                         "run":  {
+                                                     "region":  "europe-west1",
+                                                     "serviceId":  "majilinda-sim"
+                                                 },
+                                         "source":  "/sim/**"
+                                     }
+                                 ],
+                    "headers":  [
+                                    {
+                                        "source":  "**/*.html",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache"
+                                                        }
+                                                    ]
+                                    }
+                                ]
+                },
+    "emulators":  {
+                      "firestore":  {
+                                        "host":  "127.0.0.1",
+                                        "port":  8085
+                                    },
+                      "ui":  {
+                                 "enabled":  false
+                             },
+                      "singleProjectMode":  true
+                  }
+}

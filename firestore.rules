@@ -1,0 +1,11 @@
+rules_version = '2';
+// MajiLinda's data is only accessed by the Cloud Run service account, which
+// bypasses these rules. Browsers and apps get no direct access: phone numbers
+// of subscribers must never be readable from the client.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
